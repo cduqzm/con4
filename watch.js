@@ -1,4 +1,5 @@
 const watchBtn = document.getElementById('watch');
+const camBtn = document.getElementById('cam');
 const recalBtn = document.getElementById('recal');
 const watchEl = document.getElementById('watchstatus');
 const shot = document.getElementById('shot');
@@ -265,18 +266,18 @@ function stopWatch() {
   if (frame) frame.close();
   stream = video = frame = null;
   shot.hidden = recalBtn.hidden = true;
+  camBtn.hidden = false;
   watchBtn.textContent = 'watch live';
   showStatus();
 }
 
-watchBtn.addEventListener('click', async () => {
-  if (stream) return stopWatch();
-  try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 20 }, audio: false });
-  } catch { return; }
+function startWatch(media) {
+  if (stream) return media.getTracks().forEach((t) => t.stop());
+  stream = media;
   const track = stream.getVideoTracks()[0];
   track.addEventListener('ended', stopWatch);
   shot.hidden = recalBtn.hidden = false;
+  camBtn.hidden = true;
   watchBtn.textContent = 'stop watching';
   lastGrid = applied = '';
   held = [];
@@ -289,6 +290,21 @@ watchBtn.addEventListener('click', async () => {
   lastFresh = performance.now();
   showPicking();
   pump(track);
+}
+
+watchBtn.addEventListener('click', async () => {
+  if (stream) return stopWatch();
+  try {
+    startWatch(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 20 }, audio: false }));
+  } catch {}
+});
+
+camBtn.addEventListener('click', async () => {
+  try {
+    startWatch(await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 20 } } }));
+  } catch {
+    if (!stream) watchEl.textContent = "can't open the webcam, allow it or close the app that's using it";
+  }
 });
 
 recalBtn.addEventListener('click', () => { picking = []; showPicking(); });
