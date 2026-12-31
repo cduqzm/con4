@@ -17,7 +17,7 @@ jobs:
       - name: Build con4.zip
         run: |
           mkdir con4
-          cp README.md LICENSE start.bat index.html style.css icon.svg app.js solver.js book.js track.js watch.js con4/
+          cp README.md LICENSE start.bat index.html style.css icon.svg app.js solver.js book.js track.js read.js watch.js con4/
           zip -r con4.zip con4
 
       - name: Create release

@@ -14,7 +14,7 @@ const sctx = scan.getContext('2d', { willReadFrequently: true });
 
 let stream = null, video = null, timer = 0, frame = null, lastRun = 0;
 let corners = null, picking = null, board = null, tracked = false, lost = 0;
-let held = [], lastGrid = '', applied = '', lastPreview = 0, lastTime = 0, note = '', unread = '', frozen = false, lastSum = 0, lastFresh = 0, spots = [], rings = [];
+let held = [], shown = null, pending = '', pendingSince = 0, lastGrid = '', applied = '', lastPreview = 0, lastTime = 0, note = '', unread = '', frozen = false, lastSum = 0, lastFresh = 0, spots = [], rings = [];
 
 function showStatus() {
   const text = !stream ? ''
@@ -37,31 +37,13 @@ function locate(src, w, h) {
   if (sum !== lastSum) { lastSum = sum; lastFresh = performance.now(); frozen = false; }
   const m = trackBoard(d, sw, sh, board || fixed);
   if (m) {
-    if (!tracked) held = [];
+    if (!tracked) { held = []; shown = null; pending = ''; }
     board = m; tracked = true; lost = 0;
     return m;
   }
   if (!tracked) return fixed;
   if (++lost === 10) board = null;
   return null;
-}
-
-function hueOf(R, G, B, floor) {
-  const max = Math.max(R, G, B), min = Math.min(R, G, B);
-  if (max < floor) return 0;
-  const sat = (max - min) / max, blown = max > 245;
-  if (blown && sat < 0.15) return 3;
-  if (max === min || max === B) return 0;
-  const h = max === R ? 60 * ((G - B) / (max - min)) : 60 * (2 + (B - R) / (max - min));
-  if (h < -20 || h > 80) return 0;
-  if (h < 16) return sat >= (h > 9 || h < -12 ? 0.75 : max > 200 && h > -9 ? 0.28 : max < 120 || h < -9 ? 0.6 : 0.42) ? 1 : 0;
-  return sat >= (h < 35 ? 0.7 : max > 200 ? 0.2 : max < 120 ? 0.5 : 0.3) ? 2 : 0;
-}
-
-function discIn([other, red, yellow, glare], under) {
-  const all = other + red + yellow + glare;
-  const need = under ? Math.max(0.2 * all, 0.35 * (all - glare)) : Math.max(0.35 * all, (tracked ? 0.65 : 0.4) * (all - glare));
-  return red > need ? 'r' : yellow > need ? 'y' : null;
 }
 
 function readBoard(src, w, h) {
@@ -91,43 +73,31 @@ function readBoard(src, w, h) {
     const i = (Math.round(y * k - y0) * bw + Math.round(x * k - x0)) * 4;
     return [d[i], d[i + 1], d[i + 2]];
   };
+  const local = spots.map((s) => ({ ...s, x: s.x - x0, y: s.y - y0 }));
+  const cast = blueCast(d, bw, bh, local), blend = 1 - Math.exp(-step / 200);
   spots.forEach((s, i) => {
     const c = Math.floor(i / H), r = i % H;
     const around = [face(c - 0.5, r - 0.5), face(c + 0.5, r - 0.5), face(c - 0.5, r + 0.5), face(c + 0.5, r + 0.5)];
     const light = around.reduce((n, p) => n + p[2], 0) / 4;
-    const floor = tracked ? Math.min(60, Math.max(30, 1.1 * light)) : 35;
-    const cell = held[i] ||= { disc: null, next: null, score: 0 };
-    if (tracked && around.filter(([R, G, B]) => B > 5 && B > 1.15 * Math.max(R, G)).length < 2) {
-      s.disc = cell.disc;
-      return;
-    }
-    const cnt = [0, 0, 0, 0];
-    const xa = Math.max(0, Math.round(s.x - s.rx - x0)), xb = Math.min(bw - 1, Math.round(s.x + s.rx - x0));
-    const ya = Math.max(0, Math.round(s.y - s.ry - y0)), yb = Math.min(bh - 1, Math.round(s.y + s.ry - y0));
-    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      if (((x + x0 - s.x) / s.rx) ** 2 + ((y + y0 - s.y) / s.ry) ** 2 > 1) continue;
-      const i = (y * bw + x) * 4;
-      cnt[hueOf(d[i], d[i + 1], d[i + 2], floor)]++;
-    }
-    const seen = discIn(cnt, tracked && r > 0 && held[i - 1].disc);
-    cell.score += seen === cell.next ? step : -step;
-    if (cell.score < 0) { cell.next = seen; cell.score = step; }
-    cell.score = Math.min(cell.score, cell.next === cell.disc ? 200 : 2000);
-    if (cell.score >= (!tracked ? 150 : cell.disc ? 2000 : 600)) cell.disc = cell.next;
-    s.disc = cell.disc;
+    const veil = tracked ? around.reduce((n, p) => n + Math.min(...p), 0) / 4 : 0;
+    if (held[i] && tracked && around.filter(([R, G, B]) => B > 5 && B > 1.15 * Math.max(R, G)).length < 2) return;
+    const seen = readHole(d, bw, bh, local[i], tracked ? Math.max(30, Math.min(60, 1.1 * light), 0.65 * light) : 35, veil, cast);
+    held[i] = held[i] ? held[i].map((v, n) => v + (seen[n] - v) * blend) : seen;
   });
-  const grid = [];
-  for (let c = 0; c < W; c++) {
-    const col = [];
-    for (let r = H - 1; r >= 0; r--) {
-      const disc = spots[c * H + r].disc;
-      if (!disc) continue;
-      if (col.length === H - 1 - r) col.push(disc);
-      else if (!tracked) return null;
-      else note = `can't read column ${c + 1} well`;
-    }
-    grid.push(col);
-  }
+  const biased = held.map(([red, yellow], i) => {
+    const disc = shown && shown[Math.floor(i / H)][H - 1 - i % H];
+    return [red + (disc === 'r' ? 0.15 : 0), yellow + (disc === 'y' ? 0.15 : 0)];
+  });
+  const best = bestGrid(biased), grid = best.legal || best.grid, key = JSON.stringify(grid);
+  spots.forEach((s, i) => {
+    const c = Math.floor(i / H), share = Math.max(...biased[i]);
+    s.disc = grid[c][H - 1 - i % H] || null;
+    if (!!s.disc !== share > DISC_SHARE) note = `can't read column ${c + 1} well`;
+  });
+  if (key !== pending) { pending = key; pendingSince = now; }
+  const removes = shown && shown.some((col, c) => col.some((disc, r) => grid[c][r] !== disc));
+  if (now - pendingSince < (removes ? 2000 : 500)) return null;
+  shown = grid;
   return grid;
 }
 
@@ -228,8 +198,7 @@ function onFrame(src, w, h) {
   if (!picking) {
     const grid = readBoard(src, w, h);
     const key = JSON.stringify(grid);
-    if (grid && key !== lastGrid) applyRead(grid);
-    lastGrid = key;
+    if (grid && key !== lastGrid) { applyRead(grid); lastGrid = key; }
   }
   preview(src, w, h);
   showStatus();
@@ -281,6 +250,8 @@ function startWatch(media) {
   watchBtn.textContent = 'stop watching';
   lastGrid = applied = '';
   held = [];
+  shown = null;
+  pending = '';
   corners = picking = board = null;
   rings = [];
   still.width = 0;
@@ -323,6 +294,8 @@ shot.addEventListener('click', (e) => {
     lost = 0;
     lastGrid = applied = note = unread = '';
     held = [];
+    shown = null;
+    pending = '';
     showPicking();
     locate(still, still.width, still.height);
     return;
@@ -338,5 +311,5 @@ setInterval(() => {
 
 setInterval(() => {
   const now = performance.now();
-  if (frame && now - lastRun > 120 && now - lastFresh < 3500) onFrame(frame, frame.displayWidth, frame.displayHeight);
+  if (frame && now - lastRun > 120 && (now - lastFresh < 3500 || JSON.stringify(shown) !== pending)) onFrame(frame, frame.displayWidth, frame.displayHeight);
 }, 60);
