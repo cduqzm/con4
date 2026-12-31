@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>con4 solver</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><circle fill="var(--red)" cx="26" cy="26" r="26"/><circle fill="var(--red)" cx="162" cy="26" r="26"/><circle fill="var(--red)" cx="26" cy="94" r="26"/><circle fill="var(--red)" cx="162" cy="94" r="26"/><circle fill="var(--yellow)" cx="26" cy="162" r="26"/><circle fill="var(--yellow)" cx="94" cy="162" r="26"/><circle fill="var(--yellow)" cx="162" cy="162" r="26"/><circle fill="var(--yellow)" cx="230" cy="162" r="26"/><circle fill="var(--red)" cx="162" cy="230" r="26"/></svg>
+  <span>con4</span>
+</header>
+<main>
+  <section class="play">
+    <div class="board" id="board" role="grid" aria-label="board"></div>
+    <div class="scores" id="scores" aria-label="move scores"></div>
+  </section>
+  <aside>
+    <p class="turn" id="turn"></p>
+    <p class="verdict" id="verdict"></p>
+    <div class="next" id="next" aria-hidden="true"></div>
+    <label class="moves">
+      <span>moves</span>
+      <input id="moves" inputmode="numeric" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="actions">
+      <button id="undo" type="button">undo move</button>
+      <button id="reset" type="button">new game</button>
+      <button id="first" type="button" title="switch the starting colour"></button>
+    </div>
+    <div class="watch">
+      <div class="actions">
+        <button id="watch" type="button">watch live</button>
+        <button id="recal" type="button" hidden>set corners</button>
+      </div>
+      <p class="status" id="watchstatus"></p>
+      <canvas id="shot" hidden></canvas>
+    </div>
+    <p class="keys"><kbd>1</kbd>–<kbd>7</kbd> drop · <kbd>⌫</kbd> undo</p>
+  </aside>
+</main>
+<script src="solver.js"></script>
+<script src="book.js"></script>
+<script src="app.js"></script>
+<script src="track.js"></script>
+<script src="watch.js"></script>
+</body>
+</html>

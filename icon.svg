@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>con4</title><style>.a{fill:#0f1a2e}.b{fill:#C2413A}@media(prefers-color-scheme:dark){.a{fill:#ff7a66}.b{fill:#f6c324}}</style><circle class="a" cx="23.75" cy="23.75" r="23.75"/>
+<circle class="a" cx="162.75" cy="23.75" r="23.75"/>
+<circle class="a" cx="23.75" cy="93.25" r="23.75"/>
+<circle class="a" cx="162.75" cy="93.25" r="23.75"/>
+<circle class="b" cx="23.75" cy="162.75" r="23.75"/>
+<circle class="b" cx="93.25" cy="162.75" r="23.75"/>
+<circle class="b" cx="162.75" cy="162.75" r="23.75"/>
+<circle class="b" cx="232.25" cy="162.75" r="23.75"/>
+<circle class="a" cx="162.75" cy="232.25" r="23.75"/></svg>

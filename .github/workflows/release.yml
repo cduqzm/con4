@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build con4.zip
+        run: |
+          mkdir con4
+          cp README.md LICENSE start.bat index.html style.css icon.svg app.js solver.js book.js track.js watch.js con4/
+          zip -r con4.zip con4
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" con4.zip \
+            --title "con4 $GITHUB_REF_NAME" \
+            --generate-notes
