@@ -176,7 +176,7 @@ function paint() {
   for (const s of rings) {
     ctx.beginPath();
     ctx.ellipse(s.x * w, s.y * h, s.rx * w, s.ry * h, 0, 0, 7);
-    ctx.strokeStyle = s.disc === 'r' ? '#ff7a66' : s.disc === 'y' ? '#f6c324' : '#ffffff';
+    ctx.strokeStyle = s.disc === 'r' ? '#f25c54' : s.disc === 'y' ? '#ffb238' : '#ffffff';
     ctx.stroke();
   }
 }

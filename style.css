@@ -1,12 +1,12 @@
 :root {
-  --bg: #0f1a2e;
-  --frame: #1a2740;
-  --hole: #0b1424;
-  --text: #eef1f6;
-  --muted: #8d9ab3;
-  --line: rgba(238, 241, 246, 0.08);
-  --red: #ff7a66;
-  --yellow: #f6c324;
+  --bg: #1b1b1d;
+  --frame: #27272a;
+  --hole: #161618;
+  --text: #ececea;
+  --muted: #9b9b98;
+  --line: rgba(236, 236, 234, 0.08);
+  --red: #f25c54;
+  --yellow: #ffb238;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
@@ -72,7 +72,7 @@ main {
   cursor: pointer;
   transition: background-color 160ms var(--ease);
 }
-.col:hover:not(:disabled), .col:focus-visible { background: rgba(238, 241, 246, 0.06); }
+.col:hover:not(:disabled), .col:focus-visible { background: rgba(236, 236, 234, 0.06); }
 .col:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
 .col:disabled { cursor: default; }
 
@@ -198,7 +198,7 @@ button:not(.col) {
   cursor: pointer;
   transition: background-color 140ms var(--ease), transform 140ms var(--ease);
 }
-button:not(.col):hover:not(:disabled) { background: #22324f; }
+button:not(.col):hover:not(:disabled) { background: #333337; }
 button:not(.col):active:not(:disabled) { transform: scale(0.98); }
 button:not(.col):focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
 button:not(.col):disabled { opacity: 0.45; cursor: default; }
@@ -220,7 +220,7 @@ button:not(.col):disabled { opacity: 0.45; cursor: default; }
   width: min(96vw, calc((100vh - 96px) * var(--ratio, 1.6)));
   margin: 0;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 100vmax rgba(5, 10, 20, 0.85);
+  box-shadow: 0 0 0 100vmax rgba(14, 14, 15, 0.85);
   cursor: crosshair;
 }
 .watch .status:has(+ #shot.picking) {
